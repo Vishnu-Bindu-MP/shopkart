@@ -2,7 +2,7 @@
 
 A backend for an online shopping app, built to learn how real e-commerce APIs work.
 Customers can browse products, sign up, log in, fill a cart, apply promo codes and
-place orders. Live demo: coming soon (will be hosted on Render with a Neon database).
+place orders. Live demo: https://shopkart-93ue.onrender.com (free hosting: the first load may take about a minute while the server wakes up)
 
 ## Tech stack
 
