@@ -1,17 +1,25 @@
 import { useEffect, useState } from 'react'
 import ProductCard from './components/ProductCard'
 import AuthForm from './components/AuthForm'
+import CartView from './components/CartView'
+import OrderDone from './components/OrderDone'
 import { CATEGORIES } from './categories'
 import { api, getToken, clearToken } from './api'
 
 const USER_KEY = 'shopkart_user'
+const EMPTY_CART = { items: [], total: 0 }
 
 export default function App() {
   const [products, setProducts] = useState([])
   const [status, setStatus] = useState('loading')
   const [category, setCategory] = useState('All')
-  const [cartCount, setCartCount] = useState(0)
-  const [view, setView] = useState('shop')
+  const [view, setView] = useState(() =>
+    sessionStorage.getItem('shopkart_view') === 'cart' && getToken() ? 'cart' : 'shop'
+  )
+  const [cart, setCart] = useState(EMPTY_CART)
+  const [cartLoaded, setCartLoaded] = useState(false)
+  const [order, setOrder] = useState(null)
+  const [notice, setNotice] = useState('')
   const [user, setUser] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem(USER_KEY))
@@ -24,6 +32,7 @@ export default function App() {
     clearToken()
     localStorage.removeItem(USER_KEY)
     setUser(null)
+    setCart(EMPTY_CART)
     setView('shop')
   }
 
@@ -31,6 +40,70 @@ export default function App() {
     localStorage.setItem(USER_KEY, JSON.stringify(u))
     setUser(u)
     setView('shop')
+  }
+
+  async function loadCart() {
+    if (!getToken()) {
+      setCart(EMPTY_CART)
+      setCartLoaded(true)
+      return
+    }
+    try {
+      setCart(await api('/api/cart'))
+    } catch (err) {
+      if (err.status === 401) logout()
+      else setNotice('Could not load your cart. Please refresh.')
+    } finally {
+      setCartLoaded(true)
+    }
+  }
+
+  async function addToCart(product) {
+    if (!user) {
+      setNotice('Please log in to add items to your cart.')
+      setView('auth')
+      return
+    }
+    try {
+      await api('/api/cart/items', { method: 'POST', body: { productId: product.id, quantity: 1 } })
+      await loadCart()
+      setNotice(`${product.name} added to your cart`)
+    } catch (err) {
+      setNotice(err.message)
+    }
+  }
+
+  async function changeQty(productId, quantity) {
+    try {
+      await api(`/api/cart/items/${productId}`, { method: 'PUT', body: { quantity } })
+      await loadCart()
+    } catch (err) {
+      setNotice(err.message)
+    }
+  }
+
+  async function removeItem(productId) {
+    try {
+      await api(`/api/cart/items/${productId}`, { method: 'DELETE' })
+      await loadCart()
+    } catch (err) {
+      setNotice(err.message)
+    }
+  }
+
+  function openCart() {
+    if (!user) {
+      setNotice('Please log in to see your cart.')
+      setView('auth')
+      return
+    }
+    setView('cart')
+  }
+
+  function handlePlaced(o) {
+    setOrder(o)
+    loadCart()
+    setView('done')
   }
 
   useEffect(() => {
@@ -47,13 +120,21 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (getToken()) {
-      api('/api/auth/me').catch((err) => {
-        if (err.status === 401) logout()
-      })
-    }
-  }, [])
+    loadCart()
+  }, [user])
 
+  useEffect(() => {
+    if (!notice) return
+    const t = setTimeout(() => setNotice(''), 3500)
+    return () => clearTimeout(t)
+  }, [notice])
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    sessionStorage.setItem('shopkart_view', view)
+  }, [view])
+
+  const cartCount = cart.items.reduce((sum, i) => sum + i.quantity, 0)
   const tabNames = ['All', ...Object.keys(CATEGORIES)]
   const shown = category === 'All' ? products : products.filter((p) => p.category === category)
   const countFor = (name) =>
@@ -89,22 +170,33 @@ export default function App() {
             ) : (
               <button className="btn-outline" onClick={() => setView('auth')}>Log in</button>
             )}
-            <a href="#top" className="cart-pill">
+            <button className="cart-pill" onClick={openCart}>
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3 4h2l2.4 11h10.2L20 7H6" />
                 <circle cx="9" cy="19.5" r="1.3" />
                 <circle cx="17" cy="19.5" r="1.3" />
               </svg>
               Cart
-              <span className="cart-count">{cartCount}</span>
-            </a>
+              {cartLoaded && <span className="cart-count">{cartCount}</span>}
+            </button>
           </nav>
         </div>
       </header>
 
-      {view === 'auth' ? (
-        <AuthForm onDone={handleAuth} />
-      ) : (
+      {view === 'auth' && <AuthForm onDone={handleAuth} />}
+      {view === 'cart' && !cartLoaded && <p className="wrap notice">Loading your cart...</p>}
+      {view === 'cart' && cartLoaded && (
+        <CartView
+          cart={cart}
+          onChangeQty={changeQty}
+          onRemove={removeItem}
+          onPlaced={handlePlaced}
+          onContinue={() => setView('shop')}
+        />
+      )}
+      {view === 'done' && order && <OrderDone order={order} onContinue={() => setView('shop')} />}
+
+      {view === 'shop' && (
         <>
           <section className="hero">
             <div className="wrap hero-inner">
@@ -172,13 +264,15 @@ export default function App() {
             {status === 'ready' && (
               <div className="grid">
                 {shown.map((p) => (
-                  <ProductCard key={p.id} product={p} onAdd={() => setCartCount((c) => c + 1)} />
+                  <ProductCard key={p.id} product={p} onAdd={() => addToCart(p)} />
                 ))}
               </div>
             )}
           </section>
         </>
       )}
+
+      {notice && <div className="toast" role="status">{notice}</div>}
 
       <footer className="footer">
         <div className="wrap footer-inner">
