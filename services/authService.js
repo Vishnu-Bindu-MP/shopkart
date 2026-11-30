@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const pool = require('../db');
-const { BadRequestError, ConflictError, UnauthorizedError } = require('../utils/errors');
+const { BadRequestError, ConflictError, UnauthorizedError, NotFoundError } = require('../utils/errors');
 
 const signup = async (data) => {
   const { name, email, password } = data || {};
@@ -61,4 +61,14 @@ const login = async (data) => {
 
   return { token, user: { id: user.id, name: user.name, email: user.email } };
 };
-module.exports = { signup, login };
+const getProfile = async (userId) => {
+  const result = await pool.query(
+    'SELECT id, name, email, created_at FROM users WHERE id = $1',
+    [userId]
+  );
+  if (result.rows.length === 0) {
+    throw new NotFoundError('User not found');
+  }
+  return result.rows[0];
+};
+module.exports = { signup, login, getProfile };

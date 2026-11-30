@@ -16,7 +16,12 @@ const login = async (req, res, next) => {
     next(err);
   }
 };
-const me = (req, res) => {
-  res.json({ user: req.user });
+const me = async (req, res, next) => {
+  try {
+    const user = await authService.getProfile(req.user.id);
+    res.json({ user });
+  } catch (err) {
+    next(err);
+  }
 };
 module.exports = { signup, login, me };

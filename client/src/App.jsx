@@ -3,6 +3,7 @@ import ProductCard from './components/ProductCard'
 import AuthForm from './components/AuthForm'
 import CartView from './components/CartView'
 import OrderDone from './components/OrderDone'
+import ProfileView from './components/ProfileView'
 import { CATEGORIES } from './categories'
 import { api, getToken, clearToken } from './api'
 
@@ -161,10 +162,10 @@ export default function App() {
             <a href="#shop" onClick={() => setView('shop')}>Shop</a>
             {user ? (
               <>
-                <span className="chip">
+                <button className="chip" onClick={() => setView('profile')}>
                   <span className="avatar">{user.name[0].toUpperCase()}</span>
                   {user.name.split(' ')[0]}
-                </span>
+                </button>
                 <button className="btn-link" onClick={logout}>Log out</button>
               </>
             ) : (
@@ -195,7 +196,7 @@ export default function App() {
         />
       )}
       {view === 'done' && order && <OrderDone order={order} onContinue={() => setView('shop')} />}
-
+      {view === 'profile' && user && <ProfileView />}
       {view === 'shop' && (
         <>
           <section className="hero">
