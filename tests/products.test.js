@@ -2,8 +2,8 @@ const request = require('supertest');
 const jwt = require('jsonwebtoken');
 
 process.env.JWT_SECRET = 'test-secret';
-const token = jwt.sign({ id: 1, email: 'test@example.com' }, process.env.JWT_SECRET);
-
+const token = jwt.sign({ id: 1, email: 'admin@example.com', role: 'admin' }, process.env.JWT_SECRET);
+const customerToken = jwt.sign({ id: 2, email: 'customer@example.com', role: 'customer' }, process.env.JWT_SECRET);
 jest.mock('../db', () => ({ query: jest.fn() }));
 const pool = require('../db');
 const app = require('../app');
@@ -58,6 +58,16 @@ describe('POST /api/products', () => {
     expect(res.body.error).toBe('Login required');
   });
 
+  test('returns 403 when a logged-in customer is not an admin', async () => {
+    const res = await request(app)
+      .post('/api/products')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ name: 'Mug', price: 199 });
+
+    expect(res.statusCode).toBe(403);
+    expect(res.body.error).toBe('Admin access required');
+  });
+
   test('returns 400 when the name is missing', async () => {
     const res = await request(app)
       .post('/api/products')
@@ -78,7 +88,7 @@ describe('POST /api/products', () => {
     expect(res.body.error).toBe('Price must be a number above 0');
   });
 
-  test('returns 201 and the new product when the data is valid', async () => {
+  test('returns 201 and the new product when an admin sends valid data', async () => {
     pool.query.mockResolvedValueOnce({
       rows: [{ id: 4, name: 'Water Bottle', price: '299.00', stock: 10 }],
     });

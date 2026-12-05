@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken');
-const { UnauthorizedError } = require('../utils/errors');
+const { UnauthorizedError, ForbiddenError } = require('../utils/errors');
 
 const authenticate = (req, res, next) => {
   const header = req.headers.authorization || '';
@@ -10,12 +10,19 @@ const authenticate = (req, res, next) => {
   }
 
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = { id: payload.id, email: payload.email };
+    const payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    req.user = { id: payload.id, email: payload.email, role: payload.role || 'customer' };
     next();
   } catch (err) {
     next(new UnauthorizedError('Invalid or expired token'));
   }
 };
 
-module.exports = { authenticate };
+const requireAdmin = (req, res, next) => {
+  if (!req.user || req.user.role !== 'admin') {
+    return next(new ForbiddenError('Admin access required'));
+  }
+  next();
+};
+
+module.exports = { authenticate, requireAdmin };

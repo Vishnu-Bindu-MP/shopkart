@@ -29,4 +29,10 @@ class UnauthorizedError extends AppError {
   }
 }
 
-module.exports = { AppError, BadRequestError, NotFoundError, ConflictError, UnauthorizedError };
+class ForbiddenError extends AppError {
+  constructor(message = 'Forbidden') {
+    super(message, 403);
+  }
+}
+
+module.exports = { AppError, BadRequestError, NotFoundError, ConflictError, UnauthorizedError, ForbiddenError };

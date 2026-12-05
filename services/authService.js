@@ -43,7 +43,7 @@ const login = async (data) => {
   }
 
   const result = await pool.query(
-    'SELECT id, name, email, password_hash FROM users WHERE email = $1',
+    'SELECT id, name, email, role, password_hash FROM users WHERE email = $1',
     [email.trim().toLowerCase()]
   );
   const user = result.rows[0];
@@ -54,16 +54,16 @@ const login = async (data) => {
   }
 
   const token = jwt.sign(
-    { id: user.id, email: user.email },
+    { id: user.id, email: user.email, role: user.role },
     process.env.JWT_SECRET,
     { expiresIn: '1d' }
   );
 
-  return { token, user: { id: user.id, name: user.name, email: user.email } };
+  return { token, user: { id: user.id, name: user.name, email: user.email, role: user.role } };
 };
 const getProfile = async (userId) => {
   const result = await pool.query(
-    'SELECT id, name, email, created_at FROM users WHERE id = $1',
+    'SELECT id, name, email, role, created_at FROM users WHERE id = $1',
     [userId]
   );
   if (result.rows.length === 0) {
