@@ -6,14 +6,14 @@ const { BadRequestError, ConflictError, UnauthorizedError, NotFoundError } = req
 const signup = async (data) => {
   const { name, email, password } = data || {};
 
-  if (typeof name !== 'string' || name.trim() === '') {
-    throw new BadRequestError('Name is required');
+  if (typeof name !== 'string' || name.trim() === '' || name.trim().length > 100) {
+    throw new BadRequestError('Name is required (up to 100 characters)');
   }
   if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
     throw new BadRequestError('A valid email is required');
   }
-  if (typeof password !== 'string' || password.length < 8) {
-    throw new BadRequestError('Password must be at least 8 characters');
+  if (typeof password !== 'string' || password.length < 8 || password.length > 72) {
+    throw new BadRequestError('Password must be 8 to 72 characters');
   }
 
   const cleanEmail = email.trim().toLowerCase();

@@ -42,3 +42,33 @@ describe('GET /api/auth/me', () => {
     expect(res.body.error).toBe('User not found');
   });
 });
+describe('POST /api/auth/signup', () => {
+  test('ignores a role sent by the client, so nobody can sign up as admin', async () => {
+    pool.query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({
+        rows: [{ id: 5, name: 'Sneaky', email: 'sneaky@example.com', created_at: '2026-12-01T00:00:00Z' }],
+      });
+
+    const res = await request(app).post('/api/auth/signup').send({
+      name: 'Sneaky',
+      email: 'sneaky@example.com',
+      password: 'longenough123',
+      role: 'admin',
+    });
+
+    expect(res.statusCode).toBe(201);
+    expect(pool.query.mock.calls[1][1]).not.toContain('admin');
+  });
+
+  test('returns 400 when the password is longer than 72 characters', async () => {
+    const res = await request(app).post('/api/auth/signup').send({
+      name: 'Long',
+      email: 'long@example.com',
+      password: 'a'.repeat(73),
+    });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body.error).toBe('Password must be 8 to 72 characters');
+  });
+});
