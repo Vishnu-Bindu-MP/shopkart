@@ -1,6 +1,6 @@
 # Shopkart
 
-A full-stack online shopping app: a React storefront on top of a Node.js and Express REST API with a PostgreSQL database. Customers can browse 25 products in 4 categories, sign up, fill a cart, apply promo codes and check out. Everything is tested and deployed on free hosting.
+A full-stack online shopping app: a React storefront on top of a Node.js and Express REST API with a PostgreSQL database. Customers can browse 25 products in 4 categories, sign up, fill a cart, apply promo codes and check out. The backend is covered by automated tests and the whole app runs on free hosting.
 
 **Live demo:** https://shopkart-93ue.onrender.com
 
@@ -12,13 +12,17 @@ A full-stack online shopping app: a React storefront on top of a Node.js and Exp
 |---|---|---|
 | ![Shop](docs/screenshots/shop.png) | ![Cart](docs/screenshots/cart.png) | ![Profile](docs/screenshots/profile.png) |
 
+## Try it
+
+Sign up with any email (it does not need to be real), add a few products to the cart, and apply the promo code `SAVE10` on an order above ₹500 before you check out.
+
 ## Tech stack
 
 - **Frontend:** React (Vite)
-- **Backend:** Node.js, Express 5
+- **Backend:** Node.js and Express 5
 - **Database:** PostgreSQL (Neon)
 - **Auth and security:** JWT, bcrypt, helmet, express-rate-limit
-- **Tests:** Jest and Supertest (56 tests, database mocked)
+- **Tests:** Jest and Supertest, 50+ tests with the database mocked
 - **Hosting:** Render (one free service serves both the API and the React build)
 
 ## Features
@@ -93,7 +97,7 @@ Known limits: the rate limiter keeps its counters in memory (a shared store woul
 1. Install Node.js and create a free PostgreSQL database (for example on Neon).
 2. Copy `.env.example` to `.env` and fill in `DATABASE_URL` and a `JWT_SECRET` of at least 32 characters.
 3. Create the tables by running `schema.sql`, then add sample data with `seed.sql`.
-4. Make an admin by signing up, then running `UPDATE users SET role = 'admin' WHERE email = 'you@example.com';`
+4. Make an admin: sign up, then run `UPDATE users SET role = 'admin' WHERE email = 'you@example.com';`
 5. Start it:
 
 ```
